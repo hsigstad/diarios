@@ -14,6 +14,10 @@ from copy import copy
 random.seed(42)
 
 
+# Seed of the tie-breaking shuffle in _rank_candidates.
+SHUFFLE_SEED = 20261206
+
+
 def is_close(df: pd.DataFrame, only_two: bool = False) -> pd.Series:
     """Identify candidates in close elections for RDD analysis.
 
@@ -87,8 +91,11 @@ def _rank_candidates(df: pd.DataFrame) -> pd.DataFrame:
     # to make sure to randomly
     # drop one in the case of ties
     # (need to be used with method='first'
-    # which preserves order of ties):
-    df = df.sample(frac=1)
+    # which preserves order of ties).
+    # Fixed seed: the tie-break stays random across candidates but the same
+    # input gives the same flags on every run (unseeded, ~3,100 close_2 flags
+    # changed between two identical runs in electoral-justice, 2026-12-06).
+    df = df.sample(frac=1, random_state=SHUFFLE_SEED)
     # to rank elected higher when equal
     # number of votes:
     df['votes_elected'] = (df.votes + df.electeddummy)
